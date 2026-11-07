@@ -120,6 +120,18 @@ h3 { font-size: 1.1rem; }
   grid-column: 1 / -1;
 }
 
+.login {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.new-key {
+  border: 2px solid var(--color-success);
+  border-radius: 4px;
+  padding: 0.75rem;
+  margin: 1rem 0;
+}
+
 /* Forms */
 
 form {
