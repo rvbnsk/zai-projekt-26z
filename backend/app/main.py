@@ -3,6 +3,7 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
 from . import models
@@ -49,6 +50,25 @@ async def check_content_negotiation(request: Request, call_next):
             return problem(415, "Request body must be application/json")
 
     return await call_next(request)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+# Added last, so it runs first and also covers error responses from the middlewares above.
+# Only the frontend origin is allowed; the token travels in a header, so no credentials are needed.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin for origin in os.environ.get("FRONTEND_ORIGIN", "").split(",") if origin],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+    expose_headers=["Location"],
+)
 
 
 @app.get("/api/health", tags=["system"])
