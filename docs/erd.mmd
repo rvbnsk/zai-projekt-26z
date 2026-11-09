@@ -1,0 +1,40 @@
+erDiagram
+    users ||--o{ sessions : "has"
+    series ||--o{ sensors : "receives data from"
+    series ||--o{ measurements : "groups"
+    sensors |o--o{ measurements : "sent"
+
+    users {
+        SERIAL id PK
+        VARCHAR(100) username UK "NOT NULL"
+        VARCHAR(255) password_hash "NOT NULL, Argon2id"
+    }
+    sessions {
+        SERIAL id PK
+        INTEGER user_id FK "NOT NULL, ON DELETE CASCADE"
+        CHAR(64) token_hash UK "NOT NULL, SHA-256"
+        TIMESTAMPTZ expires_at "NOT NULL"
+    }
+    series {
+        SERIAL id PK
+        VARCHAR(100) name "NOT NULL"
+        DOUBLE_PRECISION min_value "NOT NULL, CHECK min_value < max_value"
+        DOUBLE_PRECISION max_value "NOT NULL"
+        CHAR(7) color "NOT NULL"
+        VARCHAR(50) icon
+        VARCHAR(20) unit
+    }
+    sensors {
+        SERIAL id PK
+        VARCHAR(100) name "NOT NULL"
+        INTEGER series_id FK "NOT NULL, ON DELETE CASCADE"
+        CHAR(64) api_key_hash UK "NOT NULL, SHA-256"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    measurements {
+        BIGSERIAL id PK
+        INTEGER series_id FK "NOT NULL, ON DELETE CASCADE"
+        INTEGER sensor_id FK "ON DELETE SET NULL"
+        DOUBLE_PRECISION value "NOT NULL"
+        TIMESTAMPTZ timestamp "NOT NULL, indexed"
+    }

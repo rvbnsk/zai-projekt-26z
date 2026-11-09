@@ -5,6 +5,7 @@ Aplikacja do zbierania i prezentacji pomiarów temperatury z czujników IoT (pro
 - `backend/` – REST API w FastAPI (Python 3.11) z bazą PostgreSQL; schemat bazy w `backend/schema.sql`.
 - `frontend/` – interfejs SPA w React (Vite) z wykresem Chart.js.
 - `generator/` – emulator czujnika wysyłający wyniki do API.
+- `docs/` – dokumentacja projektu i diagram ERD.
 
 ## Uruchomienie lokalne
 
