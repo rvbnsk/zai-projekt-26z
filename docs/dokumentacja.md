@@ -69,7 +69,18 @@ python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ> --count 
 
 # bieżące wyniki co 10 s, do przerwania (Ctrl+C)
 python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ> --live --interval 10 --count 0
+
+# rzeczywista temperatura w Warszawie: 48 pomiarów godzinowych z przeszłości, potem bieżąca co 15 min
+python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ> --mode weather --lat 52.23 --lon 21.01 --count 48 --interval 3600
+python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ> --mode weather --lat 52.23 --lon 21.01 --live --interval 900 --count 0
 ```
+
+Tryb `weather` (rozszerzenie: generator pobierający rzeczywiste dane) pobiera temperaturę powietrza na wysokości 2 m
+z publicznego API [Open-Meteo](https://open-meteo.com/), które nie wymaga klucza. Bez `--live` generator pobiera
+pomiary godzinowe z ostatnich dni (najwyżej 92) i każdemu znacznikowi czasu przypisuje temperaturę z pełnej godziny,
+w której wypada; z `--live` przy każdym wysłaniu pobiera bieżącą temperaturę, którą serwis aktualizuje co 15 minut.
+Wyniki trafiają do aplikacji tak samo jak w pozostałych trybach, przez `POST /api/measurements`, więc temperatura
+spoza przedziału serii zostanie odrzucona; seria na dane z zewnątrz potrzebuje szerokiego przedziału, np. od −30 do 40 °C.
 
 | Parametr | Opis | Domyślnie |
 | --- | --- | --- |
@@ -77,13 +88,14 @@ python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ> --live -
 | `--key` | klucz API czujnika (lub zmienna `ZAI_API_KEY`) | – |
 | `--count` | liczba wyników; w trybie `--live` 0 = do przerwania | 24 |
 | `--interval` | odstęp między wynikami w sekundach | 3600 |
-| `--mode` | `random` (losowo z przedziału) lub `sine` (sinusoida) | `sine` |
-| `--min`, `--max` | przedział generowanych wartości | 15, 25 |
+| `--mode` | `random` (losowo z przedziału), `sine` (sinusoida) lub `weather` (rzeczywista temperatura z Open-Meteo) | `sine` |
+| `--min`, `--max` | przedział generowanych wartości (`random`, `sine`) | 15, 25 |
 | `--period` | liczba wyników na pełny okres sinusoidy | 24 |
+| `--lat`, `--lon` | współrzędne miejsca dla trybu `weather`, np. 52.23 i 21.01 (Warszawa) | – |
 | `--live` | wysyłanie bieżących wyników co `--interval` s zamiast wyników z przeszłości | – |
 
 Każdy wynik jest wypisywany jako `OK`, `REJECTED` (z kodem HTTP i powodem, np. wartość spoza przedziału serii)
-albo `ERROR` (brak połączenia). Kod wyjścia 1 oznacza, że żaden wynik nie został przyjęty.
+albo `ERROR` (brak połączenia z API lub serwisem pogodowym). Kod wyjścia 1 oznacza, że żaden wynik nie został przyjęty.
 
 ## 6. Baza danych
 

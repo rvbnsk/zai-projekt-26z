@@ -2,6 +2,7 @@
 
 History mode (default) sends --count values with past timestamps spaced by --interval seconds,
 the last one at the current time. Live mode (--live) sends a current value every --interval seconds.
+Values are generated locally (random, sine) or are real air temperatures from Open-Meteo (weather).
 """
 
 import argparse
@@ -12,8 +13,13 @@ import random
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+
+OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+# Open-Meteo serves at most this many past days of hourly data.
+OPEN_METEO_MAX_PAST_DAYS = 92
 
 
 def parse_args():
@@ -26,12 +32,15 @@ def parse_args():
                         help="number of values to send (in live mode: 0 = until stopped), default 24")
     parser.add_argument("--interval", type=float, default=3600,
                         help="seconds between values, default 3600")
-    parser.add_argument("--mode", choices=["random", "sine"], default="sine",
-                        help="value generation: uniform random or sine wave, default sine")
+    parser.add_argument("--mode", choices=["random", "sine", "weather"], default="sine",
+                        help="value generation: uniform random, sine wave or real temperature from Open-Meteo "
+                             "(needs --lat and --lon), default sine")
     parser.add_argument("--min", type=float, default=15.0, help="lowest generated value, default 15")
     parser.add_argument("--max", type=float, default=25.0, help="highest generated value, default 25")
     parser.add_argument("--period", type=int, default=24,
                         help="number of values per full sine cycle, default 24")
+    parser.add_argument("--lat", type=float, help="latitude of the weather location, e.g. 52.23 (Warsaw)")
+    parser.add_argument("--lon", type=float, help="longitude of the weather location, e.g. 21.01 (Warsaw)")
     parser.add_argument("--live", action="store_true",
                         help="send current values every --interval seconds instead of past ones")
     args = parser.parse_args()
@@ -42,6 +51,13 @@ def parse_args():
         parser.error("sensor API key is required (--key or ZAI_API_KEY)")
     if args.min > args.max:
         parser.error("--min must not be greater than --max")
+    if args.mode == "weather":
+        if args.lat is None or args.lon is None:
+            parser.error("--mode weather requires --lat and --lon")
+        if not -90 <= args.lat <= 90 or not -180 <= args.lon <= 180:
+            parser.error("--lat must be within [-90, 90] and --lon within [-180, 180]")
+        if not args.live and args.count * args.interval > OPEN_METEO_MAX_PAST_DAYS * 86400:
+            parser.error(f"--mode weather reaches at most {OPEN_METEO_MAX_PAST_DAYS} days back")
     return args
 
 
@@ -53,6 +69,37 @@ def generate_value(args, index):
         amplitude = (args.max - args.min) / 2
         value = middle + amplitude * math.sin(2 * math.pi * index / args.period)
     return round(value, 2)
+
+
+def fetch_weather(args, **params):
+    """Calls Open-Meteo for the air temperature at --lat/--lon; returns None when it cannot be reached."""
+    query = urllib.parse.urlencode({"latitude": args.lat, "longitude": args.lon, "timeformat": "unixtime", **params})
+    try:
+        with urllib.request.urlopen(f"{OPEN_METEO_URL}?{query}", timeout=30) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        print(f"ERROR    weather service answered HTTP {error.code}")
+    except urllib.error.URLError as error:
+        print(f"ERROR    cannot connect to weather service ({error.reason})")
+    return None
+
+
+def fetch_hourly_temperatures(args, days):
+    """Returns {full hour as datetime: temperature} for the last `days` days, or None on failure."""
+    data = fetch_weather(args, hourly="temperature_2m", past_days=days, forecast_days=1)
+    if data is None:
+        return None
+    hourly = data["hourly"]
+    return {
+        datetime.fromtimestamp(t, timezone.utc): value
+        for t, value in zip(hourly["time"], hourly["temperature_2m"])
+        if value is not None
+    }
+
+
+def fetch_current_temperature(args):
+    data = fetch_weather(args, current="temperature_2m")
+    return None if data is None else data["current"]["temperature_2m"]
 
 
 def send(args, value, timestamp=None):
@@ -84,10 +131,25 @@ def send(args, value, timestamp=None):
 
 def send_history(args):
     now = datetime.now(timezone.utc).replace(microsecond=0)
+    temperatures = None
+    if args.mode == "weather":
+        days = math.ceil(args.count * args.interval / 86400)
+        temperatures = fetch_hourly_temperatures(args, days)
+        if temperatures is None:
+            return 0
+
     sent = 0
     for i in range(args.count):
         timestamp = now - timedelta(seconds=args.interval * (args.count - 1 - i))
-        sent += send(args, generate_value(args, i), timestamp)
+        if temperatures is None:
+            value = generate_value(args, i)
+        else:
+            # Weather data is hourly: a timestamp gets the temperature of the full hour it falls in.
+            value = temperatures.get(timestamp.replace(minute=0, second=0))
+            if value is None:
+                print(f"SKIPPED  timestamp={timestamp.isoformat()}: no weather data for this hour")
+                continue
+        sent += send(args, value, timestamp)
     return sent
 
 
@@ -96,7 +158,9 @@ def send_live(args):
     i = 0
     try:
         while args.count == 0 or i < args.count:
-            sent += send(args, generate_value(args, i))
+            value = fetch_current_temperature(args) if args.mode == "weather" else generate_value(args, i)
+            if value is not None:
+                sent += send(args, value)
             i += 1
             if args.count == 0 or i < args.count:
                 time.sleep(args.interval)

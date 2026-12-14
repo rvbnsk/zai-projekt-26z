@@ -39,6 +39,7 @@ Skrypt korzysta tylko z biblioteki standardowej Pythona.
 ```bash
 python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ_CZUJNIKA> --count 48 --interval 3600
 python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ_CZUJNIKA> --live --interval 10
+python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ_CZUJNIKA> --mode weather --lat 52.23 --lon 21.01 --count 48 --interval 3600
 ```
 
 | Parametr | Opis | Domyślnie |
@@ -47,12 +48,15 @@ python generator/generator.py --api http://127.0.0.1:8000 --key <KLUCZ_CZUJNIKA>
 | `--key` | klucz API czujnika (lub zmienna `ZAI_API_KEY`) | – |
 | `--count` | liczba wyników; w trybie `--live` 0 = do przerwania | 24 |
 | `--interval` | odstęp między wynikami w sekundach | 3600 |
-| `--mode` | `random` (losowo z przedziału) lub `sine` (sinusoida) | `sine` |
-| `--min`, `--max` | przedział generowanych wartości | 15, 25 |
+| `--mode` | `random` (losowo z przedziału), `sine` (sinusoida) lub `weather` (rzeczywista temperatura z Open-Meteo) | `sine` |
+| `--min`, `--max` | przedział generowanych wartości (`random`, `sine`) | 15, 25 |
 | `--period` | liczba wyników na pełny okres sinusoidy | 24 |
+| `--lat`, `--lon` | współrzędne miejsca dla trybu `weather`, np. 52.23 i 21.01 (Warszawa) | – |
 | `--live` | wysyłanie bieżących wyników co `--interval` s zamiast wyników z przeszłości | – |
 
 Bez `--live` generator wysyła `--count` wyników ze znacznikami czasu z przeszłości, ostatni z bieżącym czasem.
+Tryb `weather` pobiera temperaturę powietrza z [Open-Meteo](https://open-meteo.com/) (bez klucza API): bez `--live`
+pomiary godzinowe z przeszłości (do 92 dni), z `--live` bieżącą temperaturę (aktualizowaną co 15 minut).
 Odrzucone wyniki są wypisywane jako `REJECTED` z powodem odrzucenia.
 
 ## Wdrożenie
