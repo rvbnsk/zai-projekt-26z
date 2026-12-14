@@ -1,6 +1,6 @@
 import { Chart as ChartJS, Legend, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { formatTime, formatValue, pointStyle, seriesLabel } from '../format.js';
+import { formatAxisTime, formatTime, formatValue, pointStyle, seriesLabel } from '../format.js';
 
 ChartJS.register(LinearScale, LineElement, PointElement, Tooltip, Legend);
 
@@ -32,7 +32,17 @@ export default function MeasurementChart({ series, measurements, selectedTime })
     animation: false,
     interaction: { mode: 'nearest', intersect: false },
     scales: {
-      x: { type: 'linear', ticks: { callback: (value) => formatTime(value), maxRotation: 0, autoSkipPadding: 16 } },
+      x: {
+        type: 'linear',
+        ticks: {
+          // A regular function: Chart.js passes the axis as `this`.
+          callback(value) {
+            return formatAxisTime(value, this.max - this.min);
+          },
+          maxRotation: 0,
+          autoSkipPadding: 16,
+        },
+      },
       y: { title: { display: true, text: 'Temperatura' } },
     },
     plugins: {
