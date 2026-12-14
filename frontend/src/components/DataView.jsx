@@ -1,11 +1,25 @@
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../api.js';
+import { API_URL, apiRequest } from '../api.js';
 import { formatTime } from '../format.js';
 import MeasurementChart from './MeasurementChart.jsx';
 import MeasurementTable from './MeasurementTable.jsx';
 
 function toIso(localValue) {
   return localValue ? new Date(localValue).toISOString() : '';
+}
+
+function inRange(measurement, range) {
+  const time = Date.parse(measurement.timestamp);
+  return (!range.from || time >= Date.parse(range.from)) && (!range.to || time <= Date.parse(range.to));
+}
+
+// Keeps the list sorted by time; a live measurement may carry an older timestamp.
+function insertMeasurement(measurements, measurement) {
+  if (measurements.some((m) => m.id === measurement.id)) return measurements;
+  const time = Date.parse(measurement.timestamp);
+  const index = measurements.findIndex((m) => Date.parse(m.timestamp) > time);
+  const position = index === -1 ? measurements.length : index;
+  return [...measurements.slice(0, position), measurement, ...measurements.slice(position)];
 }
 
 export default function DataView({ series }) {
@@ -17,16 +31,21 @@ export default function DataView({ series }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [rangeError, setRangeError] = useState('');
+  // Time range of the loaded data, in ISO format; live measurements outside it are skipped.
+  const [loadedRange, setLoadedRange] = useState({ from: '', to: '' });
+  const [liveConnected, setLiveConnected] = useState(false);
 
   async function loadMeasurements(fromValue, toValue) {
     setLoading(true);
     setError('');
+    const range = { from: toIso(fromValue), to: toIso(toValue) };
     const params = new URLSearchParams({ sort: '-timestamp', limit: '10000' });
-    if (fromValue) params.set('from', toIso(fromValue));
-    if (toValue) params.set('to', toIso(toValue));
+    if (range.from) params.set('from', range.from);
+    if (range.to) params.set('to', range.to);
     try {
       const newestFirst = await apiRequest('GET', `/api/measurements?${params}`);
       setMeasurements(newestFirst.reverse());
+      setLoadedRange(range);
       setSelectedTime(null);
     } catch (err) {
       setError(err.message);
@@ -38,6 +57,20 @@ export default function DataView({ series }) {
   useEffect(() => {
     loadMeasurements('', '');
   }, []);
+
+  // New measurements arrive over Server-Sent Events; EventSource reconnects by itself after an error.
+  useEffect(() => {
+    const source = new EventSource(`${API_URL}/api/measurements/stream`);
+    source.onopen = () => setLiveConnected(true);
+    source.onerror = () => setLiveConnected(false);
+    source.addEventListener('measurement', (event) => {
+      const measurement = JSON.parse(event.data);
+      if (inRange(measurement, loadedRange)) {
+        setMeasurements((current) => insertMeasurement(current, measurement));
+      }
+    });
+    return () => source.close();
+  }, [loadedRange]);
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -92,6 +125,11 @@ export default function DataView({ series }) {
         <p className="range-summary">
           Zakres: {from ? formatTime(new Date(from)) : 'od początku'} – {to ? formatTime(new Date(to)) : 'do teraz'};
           serie: {visibleSeries.map((s) => s.name).join(', ') || 'brak'}
+        </p>
+        <p className="live-status">
+          {liveConnected
+            ? 'Aktualizacja na żywo: nowe wyniki pojawiają się automatycznie.'
+            : 'Aktualizacja na żywo: brak połączenia, ponawianie…'}
         </p>
 
         {loading && <p role="status">Ładowanie wyników…</p>}

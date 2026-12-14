@@ -196,7 +196,15 @@ a SHA-256 wystarcza, bo (inaczej niż hasło) klucz nie jest wybierany przez cz�
 
 ## 8. Rozszerzenia kontraktu API
 
-Implementacja nie dodaje własnych ścieżek ani pól; korzysta z opcjonalnych pól opisanych w kontrakcie:
+Dodatkowa ścieżka (rozszerzenie: aktualizacja wykresu w czasie rzeczywistym):
+
+- `GET /api/measurements/stream` – publiczny strumień Server-Sent Events (`text/event-stream`). Każdy nowo przyjęty
+  wynik jest wysyłany jako zdarzenie `measurement` z danymi w tym samym formacie co `GET /api/measurements/{id}`;
+  odrzucone wyniki nie trafiają do strumienia. Co 15 s serwer wysyła komentarz podtrzymujący połączenie.
+  Interfejs nasłuchuje strumienia (`EventSource`) i dopisuje do wykresu i tabeli wyniki mieszczące się w wybranym
+  przedziale czasu. Kanał działa w obrębie jednego procesu serwera (`backend/app/live.py`), tak jak API jest wdrożone.
+
+Implementacja nie dodaje własnych pól; korzysta z opcjonalnych pól opisanych w kontrakcie:
 
 - `icon` serii – nazwa kształtu punktu na wykresie (`circle`, `rect`, `triangle`, `rectRot`, `star`),
 - `unit` serii – jednostka wyświetlana w tabeli i na wykresie (`°C`),

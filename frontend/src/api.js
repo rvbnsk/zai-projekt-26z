@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || '';
+export const API_URL = import.meta.env.VITE_API_URL || '';
 const TOKEN_KEY = 'zai-token';
 
 export const SESSION_EXPIRED_EVENT = 'zai-session-expired';

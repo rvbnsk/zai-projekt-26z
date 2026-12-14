@@ -15,6 +15,8 @@ from .security import hash_password
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 JSON_MEDIA_TYPES = ("application/json", "application/problem+json", "application/*", "*/*")
+# Server-Sent Events endpoint, the only one that does not answer with JSON.
+STREAM_PATH = "/api/measurements/stream"
 
 
 def create_admin():
@@ -41,7 +43,8 @@ register_handlers(app)
 async def check_content_negotiation(request: Request, call_next):
     if request.url.path.startswith("/api"):
         accept = request.headers.get("accept", "")
-        if accept and not any(media_type in accept for media_type in JSON_MEDIA_TYPES):
+        accepted = JSON_MEDIA_TYPES + ("text/event-stream",) if request.url.path == STREAM_PATH else JSON_MEDIA_TYPES
+        if accept and not any(media_type in accept for media_type in accepted):
             return problem(406, "Only application/json responses are available")
 
         has_body = int(request.headers.get("content-length", "0") or 0) > 0
