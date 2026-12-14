@@ -58,6 +58,24 @@ Zmienne środowiskowe:
 - `backend/.env`: `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `FRONTEND_ORIGIN` (adresy dopuszczone przez CORS),
 - `frontend/.env`: `VITE_API_URL` – adres API dla zbudowanej aplikacji; lokalnie pusty.
 
+### Testy automatyczne (rozszerzenie: testy w CI)
+
+Własne testy backendu w `backend/tests/` (pytest) sprawdzają API zgodnie z kontraktem: logowanie i zmianę hasła,
+operacje na seriach i czujnikach, przyjmowanie i filtrowanie wyników, walidację zakresu i formatu danych,
+autoryzację (401 bez tokenu lub klucza czujnika, 405 przy próbie zmiany wyniku), nagłówki bezpieczeństwa i CORS,
+brak haseł, skrótów i kluczy w odpowiedziach, strumień SSE oraz generator danych uruchamiany jako osobny proces.
+Testy korzystają z osobnej bazy `zai_test`, tworzonej automatycznie, i przed każdym testem czyszczą jej tabele.
+
+```bash
+docker compose up -d
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+Workflow GitHub Actions `.github/workflows/ci.yml` uruchamia przy każdym pushu testy backendu (z PostgreSQL 16 jako
+usługą) i build frontendu. Status: https://github.com/rvbnsk/zai-projekt-26z/actions/workflows/ci.yml
+
 ## 5. Generator danych
 
 Skrypt `generator/generator.py` emuluje czujnik: wysyła wyniki przez `POST /api/measurements`

@@ -1,5 +1,7 @@
 # zai-projekt-26z
 
+[![CI](https://github.com/rvbnsk/zai-projekt-26z/actions/workflows/ci.yml/badge.svg)](https://github.com/rvbnsk/zai-projekt-26z/actions/workflows/ci.yml)
+
 Aplikacja do zbierania i prezentacji pomiarów temperatury z czujników IoT (projekt ZAI 26Z).
 
 - `backend/` – REST API w FastAPI (Python 3.11) z bazą PostgreSQL; schemat bazy w `backend/schema.sql`.
@@ -58,6 +60,21 @@ Bez `--live` generator wysyła `--count` wyników ze znacznikami czasu z przesz�
 Tryb `weather` pobiera temperaturę powietrza z [Open-Meteo](https://open-meteo.com/) (bez klucza API): bez `--live`
 pomiary godzinowe z przeszłości (do 92 dni), z `--live` bieżącą temperaturę (aktualizowaną co 15 minut).
 Odrzucone wyniki są wypisywane jako `REJECTED` z powodem odrzucenia.
+
+## Testy
+
+Testy backendu (pytest) sprawdzają API, autoryzację, walidację, strumień SSE i generator danych na prawdziwej bazie
+PostgreSQL. Korzystają z osobnej bazy `zai_test` (tworzonej automatycznie), więc nie zmieniają danych w bazie `zai`.
+
+```bash
+docker compose up -d
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+Inny serwer bazy można wskazać zmienną `TEST_DATABASE_URL`. Na GitHubie testy i build frontendu uruchamia przy
+każdym pushu workflow `.github/workflows/ci.yml`.
 
 ## Wdrożenie
 
