@@ -5,6 +5,7 @@ i prezentuje je na wykresie w funkcji czasu oraz w tabeli.
 
 ## 1. Adresy
 
+- Aplikacja: https://zai-ui.onrender.com
 - API: https://zai-api-p6uq.onrender.com (dokumentacja OpenAPI: https://zai-api-p6uq.onrender.com/docs)
 - Repozytorium: https://github.com/rvbnsk/zai-projekt-26z
 
