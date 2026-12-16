@@ -78,7 +78,7 @@ każdym pushu workflow `.github/workflows/ci.yml`.
 
 ## Wdrożenie
 
-Aplikacja jest wdrażana na Render (plan darmowy) z pliku `render.yaml`: API `zai-api`, frontend jako strona statyczna `zai-ui`
-(z nagłówkiem Content-Security-Policy) i baza PostgreSQL `zai-db`. Zmienna `FRONTEND_ORIGIN` usługi `zai-api` musi zawierać
+Aplikacja jest wdrażana na Render z pliku `render.yaml`: API `zai-api`, frontend jako strona statyczna `zai-ui`
+(z nagłówkiem Content-Security-Policy) i baza PostgreSQL `zai-db` (plan płatny `0.1c-256mb`; API i frontend na planie darmowym). Zmienna `FRONTEND_ORIGIN` usługi `zai-api` musi zawierać
 adres `zai-ui` (CORS), a `VITE_API_URL` strony `zai-ui` – adres `zai-api`.
 Darmowy plan usypia API po 15 minutach bezczynności; pierwsze żądanie po uśpieniu trwa ok. 1 minuty.

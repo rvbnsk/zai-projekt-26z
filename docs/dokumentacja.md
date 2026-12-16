@@ -8,7 +8,7 @@ i prezentuje je na wykresie w funkcji czasu oraz w tabeli.
 - API: https://zai-api-p6uq.onrender.com (dokumentacja OpenAPI: https://zai-api-p6uq.onrender.com/docs)
 - Repozytorium: https://github.com/rvbnsk/zai-projekt-26z
 
-**Uwaga – darmowy plan Render.** API usypia po 15 minutach bezczynności. Pierwsze żądanie po uśpieniu
+**Uwaga – darmowy plan Render dla API.** API usypia po 15 minutach bezczynności. Pierwsze żądanie po uśpieniu
 trwa około 1 minuty; w tym czasie interfejs wyświetla komunikat o ładowaniu. Frontend (strona statyczna) nie usypia.
 
 ## 2. Konto administratora
@@ -20,10 +20,10 @@ trwa około 1 minuty; w tym czasie interfejs wyświetla komunikat o ładowaniu. 
 | Część | Technologia | Uzasadnienie |
 | --- | --- | --- |
 | Backend | Python 3.11, FastAPI, SQLAlchemy 2.0, psycopg 3 | mało kodu, walidacja danych i dokumentacja OpenAPI z modeli Pydantic |
-| Baza danych | PostgreSQL 16 | relacyjna, typ `TIMESTAMPTZ` dla znaczników czasu, darmowa instancja na Render |
+| Baza danych | PostgreSQL 16 | relacyjna, typ `TIMESTAMPTZ` dla znaczników czasu, instancja na Render |
 | Frontend | React 19, Vite, Chart.js (react-chartjs-2) | SPA z komponentami; Chart.js obsługuje oś czasu, kształty punktów i style linii |
 | Generator | Python 3 (tylko biblioteka standardowa) | działa bez instalowania zależności |
-| Wdrożenie | Render (plan darmowy), plik `render.yaml` | API, strona statyczna z własnymi nagłówkami HTTP i baza w jednym miejscu |
+| Wdrożenie | Render (API i frontend na planie darmowym, baza na płatnym), plik `render.yaml` | API, strona statyczna z własnymi nagłówkami HTTP i baza w jednym miejscu |
 
 Wygląd jest zdefiniowany w `frontend/src/index.css` (bez bibliotek komponentów); układ wykorzystuje Grid i Flexbox
 oraz zapytania medialne dla szerokości 900 px i 600 px.
